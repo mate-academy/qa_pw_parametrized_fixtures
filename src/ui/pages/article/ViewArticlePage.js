@@ -5,14 +5,22 @@ export class ViewArticlePage {
     this.page = page;
     this.userId = userId;
     this.articleTitleHeader = page.getByRole('heading');
+    this.articleTags = page.locator('.article-content .tag-list li');
+    this.editArticleLink = page
+      .getByRole('link', { name: 'Edit Article' })
+      .first();
   }
 
   authorLinkInArticleHeader(username) {
-    return this.page.getByRole('link', { username }).first();
+    return this.page.getByRole('link', { name: username, exact: true }).first();
   }
 
   tagListItem(tagName) {
     return this.page.getByRole('listitem').filter({ hasText: tagName });
+  }
+
+  articleTag(tagName) {
+    return this.articleTags.filter({ hasText: new RegExp(`^${tagName}$`) });
   }
 
   async step(title, stepToRun) {
@@ -27,6 +35,27 @@ export class ViewArticlePage {
     await this.step(`Open 'View Article' page`, async () => {
       await this.page.goto(url);
     });
+  }
+
+  async clickEditArticleLink() {
+    await this.step(`Click the 'Edit Article' link`, async () => {
+      await this.editArticleLink.click();
+    });
+  }
+
+  async assertPageIsOpened() {
+    await this.step(`Assert 'View Article' page is opened`, async () => {
+      await expect(this.page).toHaveURL(/\/article\//);
+    });
+  }
+
+  async reloadUntil(assertion) {
+    // Article page is cached by the server (ISR, s-maxage=10),
+    // so fresh data can appear only after a few reloads
+    await expect(async () => {
+      await this.page.reload();
+      await assertion();
+    }).toPass({ timeout: 30000 });
   }
 
   async assertArticleTitleIsVisible(title) {
@@ -55,6 +84,25 @@ export class ViewArticlePage {
       for (let i = 0; i < tags.length; i++) {
         await expect(this.tagListItem(tags[i])).toBeVisible();
       }
+    });
+  }
+
+  async assertArticleHasOnlyTagsAfterReload(title, tags) {
+    await this.step(`Reload until the article has correct tags`, async () => {
+      await this.reloadUntil(async () => {
+        await expect(this.articleTitleHeader).toContainText(title, {
+          timeout: 2000,
+        });
+        await expect(this.articleTags).toHaveCount(tags.length, {
+          timeout: 2000,
+        });
+
+        for (let i = 0; i < tags.length; i++) {
+          await expect(this.articleTag(tags[i])).toBeVisible({
+            timeout: 2000,
+          });
+        }
+      });
     });
   }
 }

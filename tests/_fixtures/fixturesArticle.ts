@@ -2,13 +2,20 @@ import { test as base } from '@playwright/test';
 import { generateNewArticleData } from '../../src/common/testData/generateNewArticleData';
 import { CreateArticlePage } from '../../src/ui/pages/article/CreateArticlePage';
 import { ViewArticlePage } from '../../src/ui/pages/article/ViewArticlePage';
+import { Logger } from '../../src/common/logger/Logger';
+import { Article } from './fixtureTypes';
 
-export const test = base.extend<{
-  articleWithoutTags;
-  articleWithOneTag;
-  createArticlePage;
-  viewArticlePage;
-}>({
+export const test = base.extend<
+  {
+    articleWithoutTags: Article;
+    articleWithOneTag: Article;
+    createArticlePage: CreateArticlePage;
+    viewArticlePage: ViewArticlePage;
+  },
+  {
+    logger: Logger;
+  }
+>({
   articleWithoutTags: async ({ logger }, use) => {
     const article = generateNewArticleData(logger);
 
